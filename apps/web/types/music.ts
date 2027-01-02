@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export type MusicWidgetProvider = "apple-music" | "lastfm";
+export type MusicWidgetProvider = "apple-music" | "listenbrainz";
 
 export type MusicWidgetTrack = {
   id: string;

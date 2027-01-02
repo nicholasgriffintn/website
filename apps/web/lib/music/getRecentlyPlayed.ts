@@ -1,13 +1,11 @@
 import { getRecentlyPlayed as getAppleMusicRecentlyPlayed } from "@/lib/apple-music/getRecentlyPlayed";
 import { createWidgetStyles } from "@/lib/apple-music/artwork";
-import { getRecentlyPlayed as getLastFmRecentlyPlayed } from "@/lib/lastfm/getRecentlyPlayed";
+import { getRecentlyPlayed as getListenBrainzRecentlyPlayed } from "@/lib/listenbrainz/getRecentlyPlayed";
 import { getMusicWidgetProvider } from "@/lib/music/provider";
 import type { CacheRequestContext } from "@/lib/cache";
 import type { RecentTracks as AppleMusicRecentTracks } from "@/types/apple-music";
-import type { LastFmRecentTrack, LastFmRecentTracks } from "@/types/lastfm";
+import type { ListenBrainzListen, ListenBrainzRecentListens } from "@/types/listenbrainz";
 import type { MusicWidgetData, MusicWidgetTrack } from "@/types/music";
-
-const LAST_FM_IMAGE_PRIORITY = ["extralarge", "large", "medium", "small"] as const;
 
 function getAppleMusicArtworkUrl(track: AppleMusicRecentTracks[number]) {
   const artworkUrl = track.attributes.artwork.url;
@@ -36,47 +34,54 @@ function normaliseAppleMusicTracks(tracks: AppleMusicRecentTracks | null): Music
   };
 }
 
-function getLastFmArtworkUrl(track: LastFmRecentTrack) {
-  for (const size of LAST_FM_IMAGE_PRIORITY) {
-    const image = track.image.find((candidate) => candidate.size === size)?.["#text"];
-
-    if (image) {
-      return image;
-    }
-  }
-
-  return track.image.find((candidate) => candidate["#text"])?.["#text"] ?? null;
+function getListenBrainzArtworkUrl({ track_metadata: { mbid_mapping } }: ListenBrainzListen) {
+  return mbid_mapping?.caa_id && mbid_mapping.caa_release_mbid
+    ? `https://coverartarchive.org/release/${mbid_mapping.caa_release_mbid}/${mbid_mapping.caa_id}-500.jpg`
+    : null;
 }
 
-function getLastFmTrackId(track: LastFmRecentTrack, index: number) {
-  if (track.mbid) {
-    return track.mbid;
+function getListenBrainzTrackUrl({
+  track_metadata: { additional_info, mbid_mapping },
+}: ListenBrainzListen) {
+  const link = additional_info?.spotify_id || additional_info?.origin_url;
+
+  if (link?.startsWith("https://")) {
+    return link;
   }
 
-  const timestamp = track.date?.uts ?? (track["@attr"]?.nowplaying === "true" ? "now" : index);
-  return `${track.artist["#text"]}-${track.name}-${timestamp}`;
+  const recording = mbid_mapping?.recording_mbid ?? additional_info?.recording_mbid;
+
+  return recording ? `https://musicbrainz.org/recording/${recording}` : null;
 }
 
-function normaliseLastFmTracks(data: LastFmRecentTracks | null): MusicWidgetData | null {
-  const tracks = data?.recenttracks.track;
-
-  if (!tracks?.length) {
-    return null;
-  }
+function normaliseListenBrainzTrack(
+  listen: ListenBrainzListen,
+  isNowPlaying: boolean,
+): MusicWidgetTrack {
+  const { artist_name, track_name, release_name } = listen.track_metadata;
 
   return {
-    provider: "lastfm",
-    tracks: tracks.map<MusicWidgetTrack>((track, index) => ({
-      id: getLastFmTrackId(track, index),
-      name: track.name,
-      artistName: track.artist["#text"],
-      albumName: track.album["#text"],
-      url: track.url || null,
-      artworkUrl: getLastFmArtworkUrl(track),
-      previewUrl: null,
-      isNowPlaying: track["@attr"]?.nowplaying === "true",
-    })),
+    id: `${artist_name}-${track_name}-${isNowPlaying ? "now" : listen.listened_at}`,
+    name: track_name,
+    artistName: artist_name,
+    albumName: release_name ?? "",
+    url: getListenBrainzTrackUrl(listen),
+    artworkUrl: getListenBrainzArtworkUrl(listen),
+    previewUrl: null,
+    isNowPlaying,
   };
+}
+
+function normaliseListenBrainzTracks(
+  data: ListenBrainzRecentListens | null,
+  limit: number,
+): MusicWidgetData | null {
+  const tracks = [
+    ...(data?.nowPlaying ? [normaliseListenBrainzTrack(data.nowPlaying, true)] : []),
+    ...(data?.listens ?? []).map((listen) => normaliseListenBrainzTrack(listen, false)),
+  ].slice(0, limit);
+
+  return tracks.length > 0 ? { provider: "listenbrainz", tracks } : null;
 }
 
 export async function getRecentlyPlayedMusic(
@@ -85,9 +90,9 @@ export async function getRecentlyPlayedMusic(
 ): Promise<MusicWidgetData | null> {
   const provider = getMusicWidgetProvider();
 
-  if (provider === "lastfm") {
-    const musicData = await getLastFmRecentlyPlayed(limit, cacheContext);
-    return normaliseLastFmTracks(musicData);
+  if (provider === "listenbrainz") {
+    const musicData = await getListenBrainzRecentlyPlayed(limit, cacheContext);
+    return normaliseListenBrainzTracks(musicData, limit);
   }
 
   const musicData = await getAppleMusicRecentlyPlayed(limit, cacheContext);

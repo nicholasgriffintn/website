@@ -14,8 +14,8 @@ export function getMusicWidgetProvider(): MusicWidgetProvider {
     return "apple-music";
   }
 
-  if (configuredProvider === "lastfm") {
-    return "lastfm";
+  if (configuredProvider === "listenbrainz") {
+    return "listenbrainz";
   }
 
   console.warn(

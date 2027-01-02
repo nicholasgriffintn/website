@@ -2,8 +2,8 @@
 // by running `wrangler types --env-interface CloudflareEnv env.d.ts`
 
 interface CloudflareEnv {
-  LAST_FM_TOKEN?: string;
-  MUSIC_WIDGET_PROVIDER?: "apple-music" | "lastfm";
+  LISTENBRAINZ_USERNAME?: string;
+  MUSIC_WIDGET_PROVIDER?: "apple-music" | "listenbrainz";
   APPLE_MUSIC_USER_TOKEN?: string;
   APPLE_MUSIC_PRIVATE_KEY?: string;
   APPLE_MUSIC_KEY_ID?: string;

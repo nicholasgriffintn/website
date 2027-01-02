@@ -36,8 +36,8 @@ pnpm --filter web start
 Set these in `apps/web/.env` for local development:
 
 - `GITHUB_TOKEN`
-- `LAST_FM_TOKEN`
-- `MUSIC_WIDGET_PROVIDER` (`apple-music` or `lastfm`; defaults to `apple-music`)
+- `LISTENBRAINZ_USERNAME` (the public ListenBrainz profile the music widget shows)
+- `MUSIC_WIDGET_PROVIDER` (`apple-music` or `listenbrainz`; defaults to `apple-music`)
 - `APPLE_MUSIC_USER_TOKEN`
 - `VITE_EMAIL_TURNSTILE_SITE_KEY`
 

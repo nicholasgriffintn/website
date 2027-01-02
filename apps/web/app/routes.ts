@@ -25,7 +25,6 @@ export default [
   route("chat", "routes/redirect/chat.tsx"),
   route("anyone-can-draw", "routes/redirect/anyone-can-draw.tsx"),
   // Resource routes
-  route("api/spotify", "routes/api/spotify.tsx"),
   route("api/music", "routes/api/music.tsx"),
   route("api/github", "routes/api/github.tsx"),
   route("api/projects", "routes/api/projects.tsx"),
